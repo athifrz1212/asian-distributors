@@ -1,0 +1,41 @@
+{
+  "name": "Asian Distributors - Inventory & Sales",
+  "short_name": "Asian Distributors",
+  "description": "Mobile Phones & Accessories Inventory and Sales Distribution Management PWA",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "New Sales Order",
+      "url": "/sales/new",
+      "description": "Create a new sales order"
+    },
+    {
+      "name": "IMEI Tracker",
+      "url": "/inventory/imei",
+      "description": "Lookup and track phone IMEIs"
+    },
+    {
+      "name": "Receipt Archive",
+      "url": "/receipts",
+      "description": "Print and view past receipts"
+    }
+  ]
+}

@@ -1,0 +1,259 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Brand {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  code        String?
+  description String?
+  products    Product[]
+  createdAt   DateTime  @default(now())
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  type        String    @default("ACCESSORY") // MOBILE_PHONE, ACCESSORY
+  description String?
+  products    Product[]
+  createdAt   DateTime  @default(now())
+}
+
+model Product {
+  id             String           @id @default(cuid())
+  name           String
+  brandId        String
+  brand          Brand            @relation(fields: [brandId], references: [id])
+  categoryId     String
+  category       Category         @relation(fields: [categoryId], references: [id])
+  modelNumber    String?
+  description    String?
+  warrantyMonths Int              @default(12)
+  variants       ProductVariant[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+}
+
+model ProductVariant {
+  id             String              @id @default(cuid())
+  productId      String
+  product        Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku            String              @unique
+  variantName    String // e.g. "8GB / 256GB / Titanium Blue" or "20W Type-C Adapter"
+  costPrice      Float               @default(0)
+  wholesalePrice Float               @default(0)
+  retailPrice    Float               @default(0)
+  minPrice       Float               @default(0)
+  barcode        String?
+  lowStockAlert  Int                 @default(5)
+  serials        InventorySerial[]
+  stockBalance   StockBalance?
+  purchaseItems  PurchaseOrderItem[]
+  salesItems     SalesOrderItem[]
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+}
+
+model InventorySerial {
+  id                   String                @id @default(cuid())
+  variantId            String
+  variant              ProductVariant        @relation(fields: [variantId], references: [id])
+  imei1                String                @unique
+  imei2                String?
+  serialNumber         String?
+  status               String                @default("IN_STOCK") // IN_STOCK, SOLD, RESERVED, DEFECTIVE_RETURN, RETURNED_TO_VENDOR
+  costPrice            Float                 @default(0)
+  purchaseItemId       String?
+  purchaseItem         PurchaseOrderItem?    @relation(fields: [purchaseItemId], references: [id])
+  salesOrderItemSerial SalesOrderItemSerial?
+  notes                String?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+}
+
+model StockBalance {
+  id               String         @id @default(cuid())
+  variantId        String         @unique
+  variant          ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  quantity         Int            @default(0)
+  reservedQuantity Int            @default(0)
+  updatedAt        DateTime       @updatedAt
+}
+
+model Supplier {
+  id            String          @id @default(cuid())
+  name          String
+  contactPerson String?
+  phone         String?
+  email         String?
+  address       String?
+  orders        PurchaseOrder[]
+  createdAt     DateTime        @default(now())
+}
+
+model PurchaseOrder {
+  id          String              @id @default(cuid())
+  poNumber    String              @unique
+  supplierId  String
+  supplier    Supplier            @relation(fields: [supplierId], references: [id])
+  orderDate   DateTime            @default(now())
+  status      String              @default("RECEIVED") // ORDERED, RECEIVED, CANCELLED
+  totalAmount Float               @default(0)
+  notes       String?
+  items       PurchaseOrderItem[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+}
+
+model PurchaseOrderItem {
+  id              String            @id @default(cuid())
+  purchaseOrderId String
+  purchaseOrder   PurchaseOrder     @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  variantId       String
+  variant         ProductVariant    @relation(fields: [variantId], references: [id])
+  quantity        Int               @default(1)
+  unitCost        Float             @default(0)
+  totalCost       Float             @default(0)
+  serials         InventorySerial[]
+  createdAt       DateTime          @default(now())
+}
+
+model Customer {
+  id               String                @id @default(cuid())
+  shopName         String
+  ownerName        String
+  phone            String
+  whatsapp         String?
+  email            String?
+  address          String?
+  city             String?
+  route            String? // e.g. "Colombo - Route 1", "Kandy City Central"
+  creditLimit      Float                 @default(50000)
+  paymentTermsDays Int                   @default(15)
+  currentBalance   Float                 @default(0)
+  notes            String?
+  orders           SalesOrder[]
+  payments         Payment[]
+  ledgerEntries    CustomerLedgerEntry[]
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+}
+
+model CustomerLedgerEntry {
+  id             String   @id @default(cuid())
+  customerId     String
+  customer       Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  date           DateTime @default(now())
+  type           String // INVOICE, PAYMENT, RETURN, ADJUSTMENT
+  referenceId    String? // Invoice # or Payment #
+  description    String
+  debit          Float    @default(0) // Increases customer debt
+  credit         Float    @default(0) // Decreases customer debt
+  runningBalance Float    @default(0)
+  createdAt      DateTime @default(now())
+}
+
+model SalesOrder {
+  id             String          @id @default(cuid())
+  orderNumber    String          @unique // e.g. "INV-2026-0001"
+  customerId     String
+  customer       Customer        @relation(fields: [customerId], references: [id])
+  orderDate      DateTime        @default(now())
+  status         String          @default("COMPLETED") // CONFIRMED, DISPATCHED, COMPLETED, CANCELLED
+  deliveryMethod String          @default("WAREHOUSE_PICKUP") // WAREHOUSE_PICKUP, BIKE_DELIVERY
+  riderName      String?
+  riderPhone     String?
+  notes          String?
+  subtotal       Float           @default(0)
+  discount       Float           @default(0)
+  tax            Float           @default(0)
+  totalAmount    Float           @default(0)
+  paidAmount     Float           @default(0)
+  balanceDue     Float           @default(0)
+  paymentStatus  String          @default("UNPAID") // PAID, PARTIAL, UNPAID
+  items          SalesOrderItem[]
+  payments       Payment[]
+  receiptArchive ReceiptArchive?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+model SalesOrderItem {
+  id           String                 @id @default(cuid())
+  salesOrderId String
+  salesOrder   SalesOrder             @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+  variantId    String
+  variant      ProductVariant         @relation(fields: [variantId], references: [id])
+  quantity     Int                    @default(1)
+  unitPrice    Float                  @default(0)
+  discount     Float                  @default(0)
+  totalPrice   Float                  @default(0)
+  serials      SalesOrderItemSerial[]
+  createdAt    DateTime               @default(now())
+}
+
+model SalesOrderItemSerial {
+  id               String          @id @default(cuid())
+  salesOrderItemId String
+  salesOrderItem   SalesOrderItem  @relation(fields: [salesOrderItemId], references: [id], onDelete: Cascade)
+  serialId         String          @unique
+  serial           InventorySerial @relation(fields: [serialId], references: [id])
+}
+
+model Payment {
+  id            String         @id @default(cuid())
+  paymentNumber String         @unique // e.g. "REC-1001"
+  customerId    String
+  customer      Customer       @relation(fields: [customerId], references: [id])
+  salesOrderId  String?
+  salesOrder    SalesOrder?    @relation(fields: [salesOrderId], references: [id])
+  paymentDate   DateTime       @default(now())
+  totalAmount   Float          @default(0)
+  notes         String?
+  splits        PaymentSplit[]
+  createdAt     DateTime       @default(now())
+}
+
+model PaymentSplit {
+  id              String   @id @default(cuid())
+  paymentId       String
+  payment         Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  method          String // CASH, CHEQUE, BANK_TRANSFER
+  amount          Float    @default(0)
+  referenceNumber String?
+  cheque          Cheque?
+}
+
+model Cheque {
+  id             String       @id @default(cuid())
+  paymentSplitId String       @unique
+  paymentSplit   PaymentSplit @relation(fields: [paymentSplitId], references: [id], onDelete: Cascade)
+  chequeNumber   String
+  bankName       String
+  branch         String?
+  chequeDate     DateTime     @default(now())
+  dueDate        DateTime
+  amount         Float
+  status         String       @default("PENDING") // PENDING, CLEARED, BOUNCED
+  clearanceDate  DateTime?
+  bounceReason   String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model ReceiptArchive {
+  id            String     @id @default(cuid())
+  receiptNumber String     @unique
+  salesOrderId  String     @unique
+  salesOrder    SalesOrder @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+  printCount    Int        @default(1)
+  lastPrintedAt DateTime   @default(now())
+  snapshotJson  String // Lossless JSON snapshot of invoice for instant reprint anytime
+  createdAt     DateTime   @default(now())
+}

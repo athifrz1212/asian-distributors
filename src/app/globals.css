@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #0f172a;
+  --foreground: #f8fafc;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  min-height: 100vh;
+}
+
+/* Print styling for 58mm / 80mm Thermal handheld printers and A4 */
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+
+  /* 58mm thermal receipt paper */
+  @page thermal-58 {
+    size: 58mm auto;
+    margin: 0;
+  }
+  /* 80mm thermal receipt paper */
+  @page thermal-80 {
+    size: 80mm auto;
+    margin: 2mm;
+  }
+  /* Standard A4 */
+  @page a4-invoice {
+    size: A4 portrait;
+    margin: 15mm;
+  }
+}
